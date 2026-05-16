@@ -42,11 +42,17 @@ requires:
 - :App: should use the system font stack: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif.
 - :TranslationEngine: should use the browser fetch API for HTTP requests to translation services.
 - :TranslationCache: and :TranslationHistory: and :SettingsPanel: should persist data using the browser localStorage API.
-- :App: should communicate with the Electron host through a window.electronAPI object that provides three methods: onTranslate(callback) to receive text, copyToClipboard(text) to copy text, and closePopup() to dismiss the window.
+- :App: should communicate with the Electron host through a window.electronAPI object that provides: onTranslate(callback) to receive text, copyToClipboard(text) to copy text, closePopup() to dismiss the window, onLoadSettings(callback) and saveSettings(settings) for settings persistence, updateTimeout(ms) for the auto-close timeout, and resizePopup(width, height) to request that :PopupWindow: matches the rendered :TranslationPopup: size.
 - :ElectronMain: should be implemented in JavaScript using Electron 30 or later with the main process in a file named main.js and the preload script in preload.js.
 - :ElectronMain: should use electron.globalShortcut to register keyboard shortcuts and electron.BrowserWindow to create and manage :PopupWindow:.
 - :SelectionCapture: should use child_process.exec to run platform-specific commands: osascript with AppleScript on macOS, PowerShell SendKeys on Windows, and xdotool on Linux. After simulating the copy keypress, it uses electron.clipboard to read the captured text.
-- :PopupWindow: should be created with frame: false, alwaysOnTop: true, skipTaskbar: true, transparent: false, and backgroundColor: '#00000000' window options to ensure the window remains clickable while having a transparent background.
+- :PopupWindow: should be created with frame: false, alwaysOnTop: true, skipTaskbar: true, resizable: false, useContentSize: true, transparent: false, hasShadow: true, and backgroundColor: '#ffffff' window options. The opaque solid background avoids the macOS white-rectangle artifact that affects transparent Electron windows.
+
+- :ElectronMain: should swallow uncaught EIO errors and wrap console methods so the app does not crash when the controlling terminal closes (e.g. when launched headless from a tray icon or background script). Other uncaught exceptions should still propagate.
+
+- :ElectronMain: should expose an IPC channel `resize-popup` over the preload bridge so the renderer can request that :PopupWindow: resize its content area to match the rendered :TranslationPopup: size. Width must be clamped to [320, 900] pixels and height to [200, 700] pixels.
+
+- :ElectronMain: should load :TranslationPopup: from a dedicated `popup.html` entry point (separate from the main React app entry), so :PopupWindow: never renders an unrelated app shell or padding around the translation card.
 
 ***test reqs***
 
@@ -62,7 +68,7 @@ requires:
 
 ***functional specs***
 
-- :App: should render :TranslationPopup: as the default view inside a container that is 680 pixels wide with auto height, maximum 580 pixels before scrolling, 12 pixel border radius, and box shadow 0 8px 32px rgba(0,0,0,0.16).
+- :App: should render :TranslationPopup: as the default view inside a container that is 800 pixels wide with auto height, maximum 520 pixels before scrolling, 12 pixel border radius, and box shadow 0 8px 32px rgba(0,0,0,0.16). The :App: must not wrap :TranslationPopup: in any padded outer element so the translation card fills the entire :PopupWindow:.
 
 - :App: should register a listener on window.electronAPI.onTranslate when the component mounts. When text is received, :App: should pass it to :TranslationEngine: for translation and display the result in :TranslationPopup:.
 
@@ -78,11 +84,11 @@ requires:
 
 - :TranslationPopup: should display a swap button that reverses the source and target languages and re-translates the text.
 
-- :TranslationPopup: should display a close X button in the top-right corner of the header with visible background, border, and hover effects (red on hover). When clicked, it should call window.electronAPI.closePopup to dismiss the window.
+- :TranslationPopup: should display a prominent close button in the top-right corner of the header rendered as a 28x28 pixel circular red (#ef4444) button with a white ✕ glyph, no border, and a subtle drop shadow. On hover, the button darkens to #dc2626 and scales to 1.08. When clicked, it should call window.electronAPI.closePopup to dismiss the window. The button must include a `title` and `aria-label` of "Close" so it is discoverable.
 
 - :PopupWindow: should automatically close after 10 seconds if still visible to avoid staying on screen indefinitely.
 
--::TranslationEngine: app should auto detect langauage and build in eng
+- :TranslationEngine: should auto-detect the source language of the captured selection and translate it into the user's default target language (English unless overridden in :SettingsPanel:). The detected source language must be displayed as a flag and language name in :TranslationPopup:.
 
 - :TranslationPopup: should display a loading animation with a subtle pulse effect while a translation request is in progress.
 
@@ -140,7 +146,7 @@ requires:
 
 - :ElectronMain: should register :GlobalShortcut: when the application starts. The shortcut should be Ctrl+T on all platforms (macOS, Windows, and Linux).
 
-- :ElectronMain: should create :PopupWindow: as a frameless browser window that loads the React application HTML file. :PopupWindow: should have dimensions 700 pixels wide by 600 pixels tall.
+- :ElectronMain: should create :PopupWindow: as a frameless browser window that loads the dedicated popup HTML entry point. The initial content size of :PopupWindow: should be 832 pixels wide by 420 pixels tall, but :PopupWindow: must resize itself to match the actual rendered size of :TranslationPopup: by reading the bounding box of the `.translation-popup` element after each load and after each state change in the renderer. The renderer drives resizes through the `resize-popup` IPC channel; the main process clamps the size to safe bounds (see implementation reqs).
 
 - :PopupWindow: should be positioned 20 pixels below and 20 pixels to the right of the current mouse cursor position when shown. If this position would place the window outside the screen boundaries, the window should be adjusted to remain fully visible within the screen.
 
