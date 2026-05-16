@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(npm start *)",
+      "Bash(pkill -f \"npm start\")",
+      "Bash(pkill -f \"Electron\")",
+      "Bash(open /Users/sandy/Desktop/hackaton/test-translation.txt)",
+      "Skill(plain-forge:add-concept)",
+      "Bash(codeplain translation-app.plain --dry-run)",
+      "Bash(curl -s http://localhost:3000/src/services/TranslationEngine.ts)"
+    ]
+  },
+  "enabledPlugins": {}
+}

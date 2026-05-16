@@ -1,0 +1,151 @@
+---
+description: 'Desktop translation popup - compact React app for Electron'
+import:
+  - typescript-react-app-template
+requires:
+  - typescript-react-app-boilerplate
+---
+
+***definitions***
+
+- :TranslationPopup: is the primary view that displays translation results. :TranslationPopup: shows source text, detected source language, translated text, target language selector, copy button, and swap button.
+
+- :Language: is a supported language for translation. Each :Language: has a display name in its native script, an ISO 639-1 code, and a flag emoji.
+
+- :LanguageList: is the list of 20 supported languages: English (en), Spanish (es), French (fr), German (de), Italian (it), Portuguese (pt), Chinese Simplified (zh), Japanese (ja), Korean (ko), Russian (ru), Arabic (ar), Hindi (hi), Turkish (tr), Dutch (nl), Polish (pl), Swedish (sv), Czech (cs), Slovenian (sl), Ukrainian (uk), and Greek (el).
+
+- :TranslationEngine: is the service that performs translations. :TranslationEngine: supports two providers: MyMemory API as the default free provider and OpenAI API as an optional provider requiring a user-supplied API key.
+
+- :TranslationCache: is a localStorage-based cache that stores translation results keyed by source text, target language code, and provider name to avoid duplicate API calls.
+
+- :TranslationHistory: is a list of the last 50 translations stored in localStorage. Each entry has source text, translated text, source language, target language, and timestamp.
+
+- :StorageService: is the service that manages persistent data storage using the browser localStorage API. :StorageService: provides methods to read and write :TranslationCache:, :TranslationHistory:, and application settings including default target language, provider selection, API keys, theme preferences, and auto-close timeout.
+
+- :SettingsPanel: is the configuration view where users set their default target language, choose a translation provider, enter an OpenAI API key, select a theme mode, and clear the cache.
+
+- :ThemeManager: is the module that manages light, dark, and system theme modes using CSS custom properties. System mode auto-detects the OS preference via the prefers-color-scheme media query and applies the data-theme attribute to the document root.
+
+- :ElectronMain: is the Electron main process that manages the desktop application lifecycle, registers system-wide keyboard shortcuts, creates browser windows, and provides native OS integration.
+
+- :GlobalShortcut: is the system-wide keyboard shortcut Ctrl+T on all platforms that triggers the translation popup from any application.
+
+- :PopupWindow: is the frameless, always-on-top Electron browser window that displays :TranslationPopup:. :PopupWindow: is positioned near the mouse cursor and automatically sized based on content.
+
+- :SelectionCapture: is the mechanism that captures highlighted text from the active application when :GlobalShortcut: is pressed. On macOS this uses AppleScript to simulate Cmd+C to copy the selection to the clipboard. On Windows it uses PowerShell SendKeys, and on Linux it uses xdotool.
+
+***implementation reqs***
+
+- :App: should be implemented using React 18 with TypeScript.
+- :App: should use CSS custom properties for all theme colors.
+- :App: should use inline styles and CSS custom properties instead of CSS frameworks.
+- :App: should use the system font stack: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif.
+- :TranslationEngine: should use the browser fetch API for HTTP requests to translation services.
+- :TranslationCache: and :TranslationHistory: and :SettingsPanel: should persist data using the browser localStorage API.
+- :App: should communicate with the Electron host through a window.electronAPI object that provides three methods: onTranslate(callback) to receive text, copyToClipboard(text) to copy text, and closePopup() to dismiss the window.
+- :ElectronMain: should be implemented in JavaScript using Electron 30 or later with the main process in a file named main.js and the preload script in preload.js.
+- :ElectronMain: should use electron.globalShortcut to register keyboard shortcuts and electron.BrowserWindow to create and manage :PopupWindow:.
+- :SelectionCapture: should use child_process.exec to run platform-specific commands: osascript with AppleScript on macOS, PowerShell SendKeys on Windows, and xdotool on Linux. After simulating the copy keypress, it uses electron.clipboard to read the captured text.
+- :PopupWindow: should be created with frame: false, alwaysOnTop: true, skipTaskbar: true, transparent: false, and backgroundColor: '#00000000' window options to ensure the window remains clickable while having a transparent background.
+
+***test reqs***
+
+- :TranslationEngine: should be tested with mocked HTTP responses for both the MyMemory API and the OpenAI API providers.
+- :TranslationCache: should be tested to verify that cached translations are returned without making API calls and that cache keys include source text, target language, and provider.
+- :TranslationHistory: should be tested to verify that entries are stored in chronological order and that the list is capped at 50 entries.
+- :ThemeManager: should be tested to verify that CSS custom properties update correctly when switching between light, dark, and system modes.
+- :App: should include unit tests using Vitest as the test runner with jsdom as the environment and React Testing Library for component testing.
+- Unit tests should be executed using the test_scripts/run_unittests_node.sh script which isolates dependencies in a temporary working directory and runs npm test.
+- :TranslationEngine: unit tests should verify error handling for empty source text, network unavailable, invalid API keys, and API rate limits.
+- :StorageService: unit tests should verify cache operations, history management with the 50-entry cap, settings persistence, and graceful handling of corrupted localStorage data.
+- All unit test files should be placed in __tests__ directories adjacent to the modules they test with the naming pattern *.test.ts.
+
+***functional specs***
+
+- :App: should render :TranslationPopup: as the default view inside a container that is 680 pixels wide with auto height, maximum 580 pixels before scrolling, 12 pixel border radius, and box shadow 0 8px 32px rgba(0,0,0,0.16).
+
+- :App: should register a listener on window.electronAPI.onTranslate when the component mounts. When text is received, :App: should pass it to :TranslationEngine: for translation and display the result in :TranslationPopup:.
+
+- :App: should close the popup by calling window.electronAPI.closePopup when the user presses the Escape key or clicks the close X button in the header.
+
+- :TranslationPopup: should display the source text in a read-only text area at 14 pixel font size with 200 pixel height (10x larger than original) with a language badge showing the detected source language name and flag emoji.
+
+- :TranslationPopup: should display the translated text in a prominent text area at 16 pixel font size with bold font weight and 250 pixel height (10x larger than original).
+
+- :TranslationPopup: should NOT display a target language selector in the main view. The target language is controlled through :SettingsPanel:.
+
+- :TranslationPopup: should display a copy button. When clicked, the copy button should call window.electronAPI.copyToClipboard with the translated text and show a Copied confirmation for 2 seconds.
+
+- :TranslationPopup: should display a swap button that reverses the source and target languages and re-translates the text.
+
+- :TranslationPopup: should display a close X button in the top-right corner of the header with visible background, border, and hover effects (red on hover). When clicked, it should call window.electronAPI.closePopup to dismiss the window.
+
+- :PopupWindow: should automatically close after 10 seconds if still visible to avoid staying on screen indefinitely.
+
+-::TranslationEngine: app should auto detect langauage and build in eng
+
+- :TranslationPopup: should display a loading animation with a subtle pulse effect while a translation request is in progress.
+
+- :TranslationPopup: should display user-friendly error messages when translation fails. Specific messages should be shown for network unavailable, API rate limit exceeded, invalid OpenAI API key, and empty source text scenarios. Each error message should include a retry button.
+
+- :TranslationEngine: should translate text using the MyMemory API by default. The request should be a GET to https://api.mymemory.translated.net/get with query parameters q for the source text and langpair for the source and target language codes separated by a pipe character.
+
+- :TranslationEngine: should detect the source language automatically using character-based pattern matching before making the API call. The detection supports Cyrillic (Russian), Arabic, CJK languages (Chinese, Japanese, Korean), and European languages (Spanish, French, German, Italian, Portuguese, Slovenian) based on special characters and common word patterns. The default target language is English.
+
+- :TranslationEngine: should translate text using the OpenAI API when the user has selected OpenAI as the provider and entered a valid API key. The request should be a POST to https://api.openai.com/v1/chat/completions with model gpt-4o-mini and a system message instructing the model to translate the given text to the target language and return only the translated text.
+
+- :TranslationEngine: should check :TranslationCache: before making any API request. If a cached result exists for the same source text, target language, and provider, the cached result should be returned immediately without an API call.
+
+- :TranslationEngine: should store every successful translation result in :TranslationCache: after receiving the API response.
+
+- :TranslationEngine: should add every successful translation to :TranslationHistory: with the source text, translated text, source language, target language, and current timestamp.
+
+- :TranslationHistory: should store up to 50 translation entries in localStorage. When a new entry is added and the list already contains 50 entries, the oldest entry should be removed.
+
+- :TranslationHistory: should be displayed as a slide-in drawer panel that opens when the user clicks a history icon button in the :TranslationPopup: header. The drawer should NOT display a background overlay.
+
+- :TranslationHistory: should display each entry showing the source text truncated to 60 characters, the translated text truncated to 60 characters, the source and target language flag emojis, and a relative timestamp.
+
+- :TranslationHistory: should provide a search input at the top that filters entries by matching against source text or translated text in real time.
+
+- :TranslationHistory: should provide a clear all button that removes all entries from localStorage after a confirmation prompt.
+
+- :TranslationHistory: should allow the user to click on any entry to load it back into :TranslationPopup: for viewing or re-translation.
+
+- :SettingsPanel: should be displayed as a slide-in drawer panel that opens when the user clicks a settings gear icon button in the :TranslationPopup: header. The drawer should NOT display a background overlay.
+
+- :SettingsPanel: should provide two dropdowns for language selection: one for the current session target language (changes take effect immediately) and one for the default target language (used for new sessions).
+
+- :SettingsPanel: should provide a toggle to switch the translation provider between MyMemory and OpenAI.
+
+- :SettingsPanel: should display a masked text input for the OpenAI API key that only appears when OpenAI is selected as the provider.
+
+- :SettingsPanel: should provide a three-option selector for theme mode: Light, Dark, and System.
+
+- :SettingsPanel: should provide style customization options: Font Size (small, medium, large), Font Family (system, serif, monospace, cursive), and Accent Color (color picker with hex input).
+
+- :SettingsPanel: should provide a button to clear the :TranslationCache: with a confirmation prompt showing the number of cached entries.
+
+- :SettingsPanel: should save all changes to localStorage immediately when any setting is modified.
+
+- Users can customize colors, fonts, and display styles by modifying CSS custom properties in index.css under :root and [data-theme='dark'] selectors. Custom fonts can be set in the --font-stack CSS variable.
+
+- :ThemeManager: should apply light theme colors when light mode is selected: background #FFFFFF, primary text #1a1a1a, secondary text #666666, surface #f5f5f5, accent #3b82f6.
+
+- :ThemeManager: should apply dark theme colors when dark mode is selected: background #1e1e1e, primary text #e5e5e5, secondary text #999999, surface #2a2a2a, accent #3b82f6.
+
+- :ThemeManager: should listen to the prefers-color-scheme media query when system mode is selected and apply the matching light or dark theme automatically by setting data-theme attribute.
+
+- :ThemeManager: should use 150 millisecond transitions when switching between themes.
+
+- :ElectronMain: should register :GlobalShortcut: when the application starts. The shortcut should be Ctrl+T on all platforms (macOS, Windows, and Linux).
+
+- :ElectronMain: should create :PopupWindow: as a frameless browser window that loads the React application HTML file. :PopupWindow: should have dimensions 700 pixels wide by 600 pixels tall.
+
+- :PopupWindow: should be positioned 20 pixels below and 20 pixels to the right of the current mouse cursor position when shown. If this position would place the window outside the screen boundaries, the window should be adjusted to remain fully visible within the screen.
+
+- :SelectionCapture: should capture highlighted text from the active application when :GlobalShortcut: is pressed. It simulates Cmd+C keypress using osascript on macOS, PowerShell SendKeys on Windows, or xdotool on Linux, waits 200 milliseconds, then reads the clipboard contents. The previous clipboard content is saved and restored if no text was selected.
+
+- :ElectronMain: should show :PopupWindow: and send the captured text to :App: via window.webContents.send when :GlobalShortcut: is pressed and :SelectionCapture: has successfully captured text. If the captured text is empty or only whitespace, :PopupWindow: should not be shown.
+
+- :ElectronMain: should implement the window.electronAPI.closePopup method in the preload script. When called, :PopupWindow: should be hidden but not destroyed so it can be reused for the next translation request.

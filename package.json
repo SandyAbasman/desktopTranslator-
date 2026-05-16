@@ -1,0 +1,23 @@
+{
+  "name": "desktop-translator",
+  "version": "1.0.0",
+  "description": "Desktop translation popup - highlight text anywhere, get instant translation",
+  "main": "main.js",
+  "scripts": {
+    "start": "npm run stop:all && npm run build --prefix dist && npm run dev",
+    "dev": "concurrently -k \"npm run dev:vite\" \"npm run dev:electron\"",
+    "dev:vite": "npm start --prefix dist",
+    "stop:vite": "sh -c 'kill $(lsof -t -i :3000) 2>/dev/null; echo vite stopped'",
+    "stop:electron": "sh -c 'pkill -f \"Electron\" 2>/dev/null; pkill -f \"electron\" 2>/dev/null; true'",
+    "stop:all": "npm run stop:electron && npm run stop:vite",
+    "dev:electron": "wait-on file:dist/dist/popup.html && NODE_ENV=development electron .",
+    "electron": "electron ."
+  },
+  "dependencies": {
+    "electron": "^30.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "wait-on": "^8.0.1"
+  }
+}

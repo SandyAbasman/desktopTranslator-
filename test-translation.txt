@@ -1,0 +1,16 @@
+Test Text for Translation
+
+1. English: Hello, how are you today?
+2. Spanish: Hola, ¿cómo estás hoy?
+3. French: Bonjour, comment allez-vous aujourd'hui?
+4. German: Hallo, wie geht es dir heute?
+5. Slovenian: Hvala ker ste z nami! Have fun!
+6. Russian: Привет, как дела сегодня?
+7. Chinese: 你好，你今天怎么样？
+8. Japanese: こんにちは、今日はお元気ですか？
+
+Test Instructions:
+- Highlight any line above
+- Press Ctrl+T
+- The popup should appear with the highlighted text
+- Translation should happen automatically

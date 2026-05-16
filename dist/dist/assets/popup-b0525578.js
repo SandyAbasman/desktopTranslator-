@@ -1,0 +1,1 @@
+import{c as t,j as e,R as s,A as n}from"./App-69fb51a7.js";document.documentElement.classList.add("popup-shell");document.body.classList.add("popup-shell");const o=document.getElementById("root");if(!o)throw new Error("Popup root element not found");t.createRoot(o).render(e.jsx(s.StrictMode,{children:e.jsx(n,{})}));
