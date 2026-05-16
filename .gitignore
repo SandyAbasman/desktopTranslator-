@@ -1,2 +1,17 @@
-node_modules
-/dist
+node_modules/
+**/node_modules/
+
+# Build output (Vite produces dist/dist/)
+dist/dist/
+build/
+
+# Logs & caches
+*.log
+.DS_Store
+.tmp/
+codeplain.log
+electron.log
+
+# Editor
+.vscode/
+.idea/
